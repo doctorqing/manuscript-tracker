@@ -395,12 +395,64 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   return true;
 });
 
+// ---- 深度刷新：后台标签页方案 ----
+// 动态页面（Snapp / Wiley REX / BMC / Frontiers / MDPI）的壳 HTML 没有数据，
+// 普通 fetch 无法解析；与 GitHub 同类项目（IEEE-ScholarOne-Status-Monitor 的
+// 持久浏览器方案）思路一致：用真实浏览器会话在后台标签页渲染页面，
+// 让内容脚本完成识别后自动关闭。默认关闭，需在设置中开启。
+const deepRefreshState = { running: false };
+
+async function deepRefreshAll() {
+  if (deepRefreshState.running) return;
+  const { settings } = await chrome.storage.local.get('settings');
+  const conf = MTBackup.settingsOf(settings);
+  if (!conf.deepRefresh) return;
+  const data = await chrome.storage.local.get('manuscripts');
+  const map = MTRecords.readableMap(data.manuscripts);
+  const spaRe = /atyponrex|springernature|biomedcentral|^mdpi$|frontiers/i;
+  // 只挑动态系统、且轻量检查未覆盖（无 apiUrl）或上次检查异常的记录；
+  // 每轮最多 5 个、去重状态页地址，避免刷屏
+  const targets = Object.values(map)
+    .filter(r => spaRe.test(r.journalSlug || '') && (r.lastError || !r.apiUrl))
+    .sort((a, b) => (a.lastCheckedAt || 0) - (b.lastCheckedAt || 0));
+  const seen = new Set();
+  const queue = [];
+  for (const r of targets) {
+    const u = MTRecords.validUrl(r.statusUrl);
+    if (u && !seen.has(u)) { seen.add(u); queue.push(u); }
+    if (queue.length >= 5) break;
+  }
+  if (!queue.length) return;
+  deepRefreshState.running = true;
+  try {
+    for (const url of queue) {
+      let tab;
+      try {
+        tab = await chrome.tabs.create({ url: url, active: false });
+        // 等待内容脚本完成首扫 + SPA 渲染（MutationObserver 会继续补扫）
+        await new Promise(resolve => setTimeout(resolve, 20000));
+      } catch (e) { /* 标签页可能被用户关闭 */ }
+      try { if (tab && tab.id) await chrome.tabs.remove(tab.id); } catch (e) { /* 已关闭 */ }
+    }
+  } finally {
+    deepRefreshState.running = false;
+  }
+}
+
 async function ensureAlarm() {
   const { settings } = await chrome.storage.local.get('settings');
-  const period = MTBackup.settingsOf(settings).checkIntervalMin;
+  const conf = MTBackup.settingsOf(settings);
+  const period = conf.checkIntervalMin;
   const existing = await chrome.alarms.get('pt:check');
   if (!existing || existing.periodInMinutes !== period) {
     await chrome.alarms.create('pt:check', { periodInMinutes: period });
+  }
+  const deepPeriod = conf.deepRefresh ? conf.deepIntervalMin : 0;
+  const deepExisting = await chrome.alarms.get('pt:deep-check');
+  if (!deepPeriod) {
+    if (deepExisting) await chrome.alarms.clear('pt:deep-check');
+  } else if (!deepExisting || deepExisting.periodInMinutes !== deepPeriod) {
+    await chrome.alarms.create('pt:deep-check', { periodInMinutes: deepPeriod });
   }
 }
 
@@ -464,6 +516,7 @@ chrome.runtime.onInstalled.addListener(function () {
 chrome.runtime.onStartup.addListener(function () { ensureAlarm().catch(console.warn); });
 chrome.alarms.onAlarm.addListener(function (a) {
   if (a.name === 'pt:check') refreshAll().catch(console.warn);
+  if (a.name === 'pt:deep-check') deepRefreshAll().catch(console.warn);
 });
 chrome.storage.onChanged.addListener(function (changes, area) {
   if (area === 'local' && changes.settings) ensureAlarm().catch(console.warn);

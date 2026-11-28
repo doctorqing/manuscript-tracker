@@ -1,13 +1,15 @@
 /* options.js — 设置页逻辑 */
 'use strict';
 
-var DEFAULTS = { checkIntervalMin: 30, notify: true };
+var DEFAULTS = { checkIntervalMin: 30, notify: true, deepRefresh: false, deepIntervalMin: 360 };
 
 function load() {
   chrome.storage.local.get(['settings', 'manuscripts']).then(function (data) {
     var s = Object.assign({}, DEFAULTS, data.settings || {});
     document.getElementById('interval').value = String(s.checkIntervalMin);
     document.getElementById('notify').checked = !!s.notify;
+    document.getElementById('deepRefresh').checked = !!s.deepRefresh;
+    document.getElementById('deepInterval').value = String(s.deepIntervalMin);
     var n = Object.keys(data.manuscripts || {}).length;
     document.getElementById('stat').textContent = '当前已追踪 ' + n + ' 篇稿件';
   });
@@ -16,7 +18,9 @@ function load() {
 document.getElementById('save').addEventListener('click', function () {
   var settings = {
     checkIntervalMin: Number(document.getElementById('interval').value) || 30,
-    notify: document.getElementById('notify').checked
+    notify: document.getElementById('notify').checked,
+    deepRefresh: document.getElementById('deepRefresh').checked,
+    deepIntervalMin: Number(document.getElementById('deepInterval').value) || 360
   };
   MTUI.request({ type: 'pt:saveSettings', settings: settings }).then(function () {
     var t = document.getElementById('saved');

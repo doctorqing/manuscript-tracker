@@ -66,6 +66,23 @@
       状态变化或新稿件入库时弹出系统通知
     </label>
 
+    <label>动态页面深度刷新<span class="dim">（Beta）</span></label>
+    <label class="chk">
+      <input type="checkbox" id="deepRefresh" class="chk" />
+      对 Snapp / Wiley REX / BMC / Frontiers / MDPI 启用后台标签页刷新
+    </label>
+    <p class="dim" style="margin:4px 0 0">
+      这类页面的数据只能由真实浏览器渲染获得。开启后会按下面的周期在后台标签页
+      打开稿件页（约 20 秒后自动关闭，任务栏会短暂出现新标签），特别适合长期挂机追踪。
+    </p>
+    <label for="deepInterval">深度刷新周期</label>
+    <select id="deepInterval">
+      <option value="120">每 2 小时</option>
+      <option value="360">每 6 小时</option>
+      <option value="720">每 12 小时</option>
+      <option value="1440">每天一次</option>
+    </select>
+
     <div class="row">
       <button id="save">保存设置</button>
       <span id="saved" class="hidden">已保存 ✓</span>

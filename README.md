@@ -16,15 +16,15 @@ A local-first browser extension (Manifest V3, Edge/Chrome) that tracks unlimited
 | --- | --- | --- | --- |
 | 各出版社通用 | Editorial Manager（Elsevier、Springer、Wiley、Lippincott、PLOS 等大量期刊） | 页面表格 | ✅ 支持 |
 | 各出版社通用 | ScholarOne Manuscripts（Wiley、SAGE、IEEE、Taylor & Francis、Cambridge、OUP 等） | 页面表格 | ✅ 支持 |
-| Wiley | Research Exchange Submission（wiley.atyponrex.com；IEEE Author Portal 等同域名的系统一并支持） | 接口 JSON + 页面表格 | ⚠️ 尽力而为¹ |
-| Springer Nature | Snapp（submission.springernature.com；snapp.springernature.com 登录入口同样支持） | 页面卡片解析 + 接口 JSON | ⚠️ 尽力而为¹ |
+| Wiley | Research Exchange Submission（wiley.atyponrex.com；IEEE Author Portal 等同域名的系统一并支持） | 接口 JSON + 页面表格 | ⚠️¹ 可开启深度刷新 |
+| Springer Nature | Snapp（submission.springernature.com；snapp.springernature.com 登录入口同样支持） | 页面卡片解析 + 接口 JSON | ⚠️¹ 可开启深度刷新 |
 | Springer Nature | Nature 系期刊 MTS（mts-xxx.nature.com，eJournalPress） | 页面表格 | ✅ 支持 |
-| Springer Nature (BMC) | BMC Submission System（submission.biomedcentral.com） | 接口 JSON + 页面表格 | ⚠️ 尽力而为¹ |
-| Frontiers | frontiersin.org 投稿/作者中心 | 接口 JSON + 页面表格 | ⚠️ 尽力而为¹ |
-| MDPI | Susy（susy.mdpi.com） | 接口 JSON + 页面表格 | ⚠️ 尽力而为¹ |
+| Springer Nature (BMC) | BMC Submission System（submission.biomedcentral.com） | 接口 JSON + 页面表格 | ⚠️¹ 可开启深度刷新 |
+| Frontiers | frontiersin.org 投稿/作者中心 | 接口 JSON + 页面表格 | ⚠️¹ 可开启深度刷新 |
+| MDPI | Susy（susy.mdpi.com） | 接口 JSON + 页面表格 | ⚠️¹ 可开启深度刷新 |
 | 其他系统 | 任意网站 | 弹窗「扫描当前页面」手动识别（表格 + JSON） | 视页面类型而定 |
 
-¹ 单页应用类系统（表格由 JS 动态渲染）的自动检查依赖能捕获到其 JSON 接口且接口允许 Cookie 直接访问；若不行，打开期刊页面时插件会自动更新状态，条目会显示「⚠ 检查异常」提示。
+¹ 单页应用类系统（表格由 JS 动态渲染）的轻量后台检查依赖能捕获到其 JSON 接口且接口允许 Cookie 直接访问；若不行，可在设置中开启 **「动态页面深度刷新」**：插件会按所选周期（默认每 6 小时）在后台标签页打开稿件页，用你的真实登录态渲染页面完成识别后自动关闭（每轮最多 5 个页面）。该方案借鉴了 [IEEE-ScholarOne-Status-Monitor](https://github.com/fdgdws/IEEE-ScholarOne-Status-Monitor) 的持久浏览器思路，是目前覆盖动态页面最可靠的方式；任务栏会短暂出现新标签属正常现象。
 
 ## 功能
 

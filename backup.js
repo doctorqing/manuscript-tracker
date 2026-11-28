@@ -3,7 +3,7 @@
 const MTBackup = (() => {
   const app = 'manuscript-tracker';
   const schemaVersion = 2;
-  const defaultSettings = { checkIntervalMin: 30, notify: true };
+  const defaultSettings = { checkIntervalMin: 30, notify: true, deepRefresh: false, deepIntervalMin: 360 };
   const fields = ['manuscripts', 'dismissed', 'stageRules', 'settings'];
 
   function rulesOf(rules) {
@@ -16,9 +16,12 @@ const MTBackup = (() => {
 
   function settingsOf(settings) {
     const interval = Number(settings && settings.checkIntervalMin);
+    const deep = Number(settings && settings.deepIntervalMin);
     return {
       checkIntervalMin: Number.isFinite(interval) && interval > 0 ? Math.max(5, interval) : defaultSettings.checkIntervalMin,
-      notify: typeof (settings && settings.notify) === 'boolean' ? settings.notify : defaultSettings.notify
+      notify: typeof (settings && settings.notify) === 'boolean' ? settings.notify : defaultSettings.notify,
+      deepRefresh: typeof (settings && settings.deepRefresh) === 'boolean' ? settings.deepRefresh : defaultSettings.deepRefresh,
+      deepIntervalMin: Number.isFinite(deep) && deep > 0 ? Math.max(60, deep) : defaultSettings.deepIntervalMin
     };
   }
 
