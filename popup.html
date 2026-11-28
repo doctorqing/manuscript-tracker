@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">MT</span>
+      <div>
+        <h1>Manuscript Tracker</h1>
+        <span id="countline" class="dim">共 0 篇稿件</span>
+      </div>
+    </div>
+    <button id="openOptions" class="icon-btn" title="设置">⚙</button>
+  </header>
+
+  <div class="toolbar">
+    <button id="refreshAll" class="btn primary">检查全部</button>
+    <button id="scanTab" class="btn">扫描当前页面</button>
+    <button id="openDashboard" class="btn" title="打开数据面板：进度轨道、阶段修正、备注、统计">面板</button>
+    <button id="diagBtn" class="btn ghost" title="把当前页面的解析过程复制成脱敏诊断信息，供排查识别问题">诊断</button>
+    <button id="exportBtn" class="btn ghost">导出</button>
+    <button id="importBtn" class="btn ghost">导入</button>
+    <input type="file" id="importFile" accept="application/json" hidden />
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main id="list" class="list"></main>
+
+  <div id="empty" class="empty hidden">
+    <p><b>还没有追踪任何稿件</b></p>
+    <p>
+      1. 登录期刊投稿系统（Editorial Manager、ScholarOne 等）<br />
+      2. 打开作者中心的稿件状态列表页<br />
+      3. 状态表格会被自动识别并加入追踪
+    </p>
+    <p class="dim">其他投稿系统可点上方「扫描当前页面」手动识别。</p>
+  </div>
+
+  <script src="stages.js"></script>
+  <script src="records.js"></script>
+  <script src="ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

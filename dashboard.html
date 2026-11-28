@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Manuscript Tracker — 数据面板</title>
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">MT</span>
+      <div>
+        <h1>Manuscript Tracker 数据面板</h1>
+        <span class="dim">本地存储 · 追踪数量不限</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="refreshAll" class="btn primary">检查全部</button>
+      <a class="btn ghost" href="options.html">设置</a>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-num" id="statCount">0</div>
+      <div class="stat-label">追踪稿件</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statSources">0</div>
+      <div class="stat-label">投稿来源</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statChanges">0</div>
+      <div class="stat-label">有新变化</div>
+    </div>
+  </section>
+
+  <section class="filterbar">
+    <h2>Papers · 稿件与进度</h2>
+    <div class="filters">
+      <label>阶段
+        <select id="stageFilter">
+          <option value="">全部</option>
+        </select>
+      </label>
+      <label class="chk">
+        <input type="checkbox" id="showHidden" />
+        显示隐藏稿件
+      </label>
+    </div>
+  </section>
+
+  <main id="list" class="list"></main>
+
+  <div id="empty" class="empty hidden">
+    <p><b>还没有追踪任何稿件</b></p>
+    <p>登录期刊投稿系统（Editorial Manager、ScholarOne、Snapp、Frontiers 等），<br />
+       打开稿件状态页面后会被自动识别入库。</p>
+  </div>
+
+  <script src="stages.js"></script>
+  <script src="records.js"></script>
+  <script src="ui.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
