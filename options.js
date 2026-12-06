@@ -1,7 +1,7 @@
 /* options.js — 设置页逻辑 */
 'use strict';
 
-var DEFAULTS = { checkIntervalMin: 30, notify: true, deepRefresh: false, deepIntervalMin: 360 };
+var DEFAULTS = { checkIntervalMin: 30, notify: true, deepRefresh: false, deepIntervalMin: 360, serverChanSendKey: '' };
 
 function load() {
   chrome.storage.local.get(['settings', 'manuscripts']).then(function (data) {
@@ -10,6 +10,8 @@ function load() {
     document.getElementById('notify').checked = !!s.notify;
     document.getElementById('deepRefresh').checked = !!s.deepRefresh;
     document.getElementById('deepInterval').value = String(s.deepIntervalMin);
+    document.getElementById('wechatPush').checked = !!s.serverChanSendKey;
+    document.getElementById('serverChanKey').value = s.serverChanSendKey || '';
     var n = Object.keys(data.manuscripts || {}).length;
     document.getElementById('stat').textContent = '当前已追踪 ' + n + ' 篇稿件';
   });
@@ -20,7 +22,9 @@ document.getElementById('save').addEventListener('click', function () {
     checkIntervalMin: Number(document.getElementById('interval').value) || 30,
     notify: document.getElementById('notify').checked,
     deepRefresh: document.getElementById('deepRefresh').checked,
-    deepIntervalMin: Number(document.getElementById('deepInterval').value) || 360
+    deepIntervalMin: Number(document.getElementById('deepInterval').value) || 360,
+    serverChanSendKey: (document.getElementById('wechatPush').checked
+      ? document.getElementById('serverChanKey').value : '').trim()
   };
   MTUI.request({ type: 'pt:saveSettings', settings: settings }).then(function () {
     var t = document.getElementById('saved');

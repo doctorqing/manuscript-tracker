@@ -31,6 +31,7 @@ A local-first browser extension (Manifest V3, Edge/Chrome) that tracks unlimited
 - **自动识别**：登录投稿系统并打开稿件列表页后自动解析（稿件号、标题、投稿日期、当前状态），无需手动录入。单页应用会监听 DOM 变化和页面路由切换，动态渲染的列表也能识别。
 - **不限数量**：识别到多少篇就存多少篇，没有条数限制。
 - **状态变化通知**：定时（默认 30 分钟，可在设置中调整）在后台重新检查。同一状态页或接口在一次批量检查中只请求一次。通知显示稿件变化前后的状态。
+- **微信推送（可选）**：通过 [Server酱](https://sct.ftqq.com) 把状态变化推送到手机微信，设置页粘贴 SendKey 即可启用。
 - **数据面板**：弹窗点「面板」或设置页进入（独立标签页），参照进度管理工具的体验设计：
   - 统计卡片：追踪稿件数（不限量）、投稿来源数、上次查看以来的新变化数；
   - 每篇稿件一条**进度轨道**：Submitted → Technical Check → With Editor → Under Review → Decision → Revision → Accepted → Published，已完成的实心、当前的高亮并标注站点日期，终局（拒稿/撤稿）以红色徽标显示；
@@ -100,8 +101,18 @@ A local-first browser extension (Manifest V3, Edge/Chrome) that tracks unlimited
 
 在扩展目录运行 `node --test tests/tracker.test.cjs`，可检查账户页误追踪、并发写入、编号匹配、阶段统计、批量刷新和备份导入。
 
+## 微信推送（可选）
+
+1. 打开 [sct.ftqq.com](https://sct.ftqq.com)，微信扫码登录，复制你的 **SendKey**
+2. 插件设置页勾选「状态变化时推送到微信」并粘贴 SendKey，保存
+3. 关注页面提示的公众号完成绑定
+
+之后每次状态变化都会推送到你微信（免费额度每天约 5 条，一轮检查的多个变化合并为一条）。
+
 ## 许可证
 
 [MIT](LICENSE) © 2026 yulongqing
 
 数据与隐私说明见上文「隐私」一节；本插件不含任何统计、上报或远程代码。
+启用微信推送后，状态变化摘要（期刊、编号、状态）会经由 Server酱送达你的微信——
+这是你主动配置的功能，不启用则无任何数据外发。

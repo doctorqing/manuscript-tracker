@@ -42,6 +42,9 @@
     .dashlink:hover { text-decoration: underline; }
     .hidden { display: none; }
   </style>
+<style>
+    a { color: #4f46e5; }
+  </style>
 </head>
 <body>
   <h1>Manuscript Tracker 设置</h1>
@@ -82,6 +85,19 @@
       <option value="720">每 12 小时</option>
       <option value="1440">每天一次</option>
     </select>
+
+    <label>微信推送<span class="dim">（可选）</span></label>
+    <label class="chk">
+      <input type="checkbox" id="wechatPush" class="chk" />
+      状态变化时推送到微信（通过 Server酱）
+    </label>
+    <p class="dim" style="margin:4px 0 0">
+      1. 打开 <a href="https://sct.ftqq.com" target="_blank" rel="noopener">sct.ftqq.com</a>
+      用微信扫码登录 → 复刻你的 SendKey → 粘贴到下面
+      2. 关注公众号「方糖」绑定接收。免费额度每天约 5 条，一轮检查的多个变化会合并为一条。
+    </p>
+    <input type="text" id="serverChanKey" placeholder="SCT…（粘贴 SendKey）"
+           style="width:100%;margin-top:6px;padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px" />
 
     <div class="row">
       <button id="save">保存设置</button>

@@ -38,6 +38,40 @@ function updateBadge(map) {
   void chrome.action.setBadgeBackgroundColor({ color: '#4f46e5' }).catch(() => {});
 }
 
+async function pushToWeChat(changes, settings) {
+  const key = (settings.serverChanSendKey || '').trim();
+  if (!key || !changes.length) return;
+  const lines = changes.map(({ record, previous }) => {
+    const name = record.journal + (record.id ? ' · ' + record.id : '');
+    return previous
+      ? '- **' + name + '**：' + previous + ' → ' + record.status
+      : '- **' + name + '**：新稿件开始追踪（' + record.status + '）';
+  });
+  const title = (changes.length === 1
+    ? '稿件更新：' + changes[0].record.status
+    : '稿件更新 ×' + changes.length).slice(0, 32);
+  const body = new URLSearchParams({
+    title: title,
+    desp: lines.join('\n') + '\n\n> 来自 Manuscript Tracker 浏览器插件'
+  }).toString();
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const resp = await fetch('https://sctapi.ftqq.com/' + encodeURIComponent(key) + '.send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body,
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (!resp.ok) { console.warn('Server酱推送失败 HTTP', resp.status); return; }
+    const data = await resp.json().catch(() => null);
+    if (data && data.code !== 0) console.warn('Server酱推送失败:', (data && data.message) || data);
+  } catch (error) {
+    console.warn('Server酱推送失败', error);
+  }
+}
+
 function publishChanges(changes, settings) {
   if (!settings.notify) return;
   for (const { record, previous } of changes) {
@@ -50,6 +84,10 @@ function publishChanges(changes, settings) {
     } catch (error) {
       console.warn('Manuscript Tracker notification failed', error);
     }
+  }
+  // 微信推送（Server酱）：一轮检查的多个变化聚合成一条消息，节省免费额度
+  if (settings.serverChanSendKey) {
+    pushToWeChat(changes, settings).catch(error => console.warn('Server酱推送异常', error));
   }
 }
 
