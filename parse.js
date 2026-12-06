@@ -815,7 +815,7 @@
       var key = id.toLowerCase() + '|' + title.toLowerCase();
       if (seen[key]) continue;
       seen[key] = true;
-      out.push({ id: id, title: title, status: status, dateSubmitted: '', statusDate: '' });
+      out.push({ id: id, title: title, status: status, dateSubmitted: '', statusDate: '', listCapture: true });
     }
     return out;
   }
@@ -892,7 +892,8 @@
       statusSource: progress ? progress.source : '',
       dateSubmitted: '',
       statusDate: statusDate,
-      journalFromPage: findJournalInDOM(doc, title)
+      journalFromPage: findJournalInDOM(doc, title),
+      detailCapture: !progress
     }];
   }
 

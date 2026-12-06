@@ -147,6 +147,39 @@ test('distinct same-title IDs stay separate and confirmed aliases share a tombst
   assert.equal(tracker.state.manuscripts[key(internalId)].id, 'A-3');
 });
 
+test('list page chips never override detail progress; journal self-heals from translation', async () => {
+  const tracker = startTracker();
+  const progressSource = tracker.evaluate('PTParse.snappProgressSource');
+  // 1) 详情页采集：With editor（带 snapp progress 来源 + detailCapture）
+  await tracker.track([{
+    id: 'SN-9', title: 'Example manuscript SN-9', status: 'With editor',
+    statusDate: '22 October 2026', statusSource: progressSource, detailCapture: true
+  }]);
+  const k = key('SN-9');
+  assert.equal(tracker.state.manuscripts[k].status, 'With editor');
+  assert.equal(tracker.state.manuscripts[k].detailCapture, true);
+
+  // 2) 列表芯片（不同阶段）不得覆盖详情进度
+  await tracker.track([{ id: 'SN-9', title: 'Example manuscript SN-9', status: 'Revision (2026-10-22)', listCapture: true }]);
+  assert.equal(tracker.state.manuscripts[k].status, 'With editor', '列表芯片不覆盖详情页阶段');
+
+  // 3) 同阶段列表芯片也不覆盖（保持详情页干净状态文本）
+  await tracker.track([{ id: 'SN-9', title: 'Example manuscript SN-9', status: 'With editor (2026-10-22)', listCapture: true }]);
+  assert.equal(tracker.state.manuscripts[k].status, 'With editor');
+
+  // 4) 期刊名中文自愈
+  await tracker.track([{
+    id: 'SN-9', title: 'Example manuscript SN-9', status: 'With editor',
+    journalFromPage: '当前肥胖报告', detailCapture: true
+  }]);
+  assert.equal(tracker.state.manuscripts[k].journal, '当前肥胖报告');
+  await tracker.track([{
+    id: 'SN-9', title: 'Example manuscript SN-9', status: 'With editor',
+    journalFromPage: 'Current Obesity Reports', detailCapture: true
+  }]);
+  assert.equal(tracker.state.manuscripts[k].journal, 'Current Obesity Reports', '拉丁期刊名自愈中文');
+});
+
 test('Snapp progress survives old interface results and accepts a later dated return', async () => {
   const live = sample('SN-1', 'Submission is under technical check', { statusDate: '24 November 2026' });
   const url = 'https://submission.springernature.com/submission/example';

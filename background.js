@@ -60,6 +60,8 @@ function cleanFound(item) {
     manuscript[field] = typeof item[field] === 'string' ? item[field].trim() : '';
   }
   if (PTParse.hasPageUiFields(manuscript)) return;
+  if (item.listCapture) manuscript.listCapture = true;
+  if (item.detailCapture) manuscript.detailCapture = true;
   manuscript.aliases = MTRecords.idsOf({ aliases: item.aliases });
   if (item.statusSource === PTParse.snappProgressSource) manuscript.statusSource = item.statusSource;
   if (manuscript.id || manuscript.title) return manuscript;
@@ -89,7 +91,13 @@ function updateRecord(current, found, context, rules, now, changes) {
   const incomingStage = MTStages.stageKeyOf(found.status);
   const fromSnappProgress = found.statusSource === PTParse.snappProgressSource;
   const translated = /[A-Za-z]/.test(current.status) && !cjk.test(current.status) && cjk.test(found.status);
-  const preserveStatus = translated || preferSnappProgress(current, found, currentStage, incomingStage);
+  // 列表页的状态芯片（如 Snapp 仪表盘的 “Revision (2026-10-22)”）是粗粒度汇总，
+  // 会滞后于详情页：详情页已确认阶段时，列表的不同阶段不覆盖
+  const listUpdate = !!found.listCapture && !found.detailCapture;
+  const detailKnown = current.statusSource === PTParse.snappProgressSource || current.detailCapture;
+  const preserveStatus = translated
+    || (listUpdate && detailKnown && incomingStage !== MTStages.stageKeyOf(current.status))
+    || preferSnappProgress(current, found, currentStage, incomingStage);
   if (!preserveStatus && oldStatus !== incomingStatus && !(fromSnappProgress && currentStage === incomingStage)) {
     next.status = found.status;
     next.statusDate = found.statusDate || '';
@@ -124,7 +132,8 @@ function updateRecord(current, found, context, rules, now, changes) {
   const label = found.journalFromPage || context.label;
   const oldLabel = current.journal || '';
   if (label && label !== current.journalSlug &&
-      (!oldLabel || oldLabel === current.journalSlug || /^(author|reviewer|editor)(\s|$)/i.test(oldLabel) || oldLabel.length < 4)) {
+      (!oldLabel || oldLabel === current.journalSlug || /^(author|reviewer|editor)(\s|$)/i.test(oldLabel) || oldLabel.length < 4 ||
+        (cjk.test(oldLabel) && /[A-Za-z]/.test(label)))) {
     next.journal = label;
   }
   if (current.lastError) next.lastError = '';
@@ -178,6 +187,8 @@ function applyFound(items, message) {
           title: found.title || '(未识别标题)',
           status: found.status,
           statusSource: found.statusSource || '',
+          listCapture: !!found.listCapture,
+          detailCapture: !!found.detailCapture,
           statusUrl: context.url,
           apiUrl: context.apiUrl,
           dateSubmitted: found.dateSubmitted,
