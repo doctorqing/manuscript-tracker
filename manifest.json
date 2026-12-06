@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Manuscript Tracker — 投稿状态追踪",
-  "version": "1.4.6",
+  "version": "1.4.7",
   "description": "本地追踪不限数量的期刊投稿状态：支持 Editorial Manager / ScholarOne / Wiley Research Exchange / Springer Nature Snapp / Nature MTS / BMC / Frontiers / MDPI 等，状态变化时弹出通知，可定时后台检查。",
   "permissions": ["storage", "unlimitedStorage", "alarms", "notifications", "scripting", "tabs", "offscreen"],
   "host_permissions": ["http://*/*", "https://*/*"],

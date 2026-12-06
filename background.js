@@ -38,9 +38,52 @@ function updateBadge(map) {
   void chrome.action.setBadgeBackgroundColor({ color: '#4f46e5' }).catch(() => {});
 }
 
+// ---- 微信推送渠道 ----
+// 支持三选一（设置页选择，自动降级到已填写的渠道）：
+// - serverchan：Server酱（sct.ftqq.com），免费额度 5 条/天，最简单
+// - pushplus ：PushPlus（pushplus.plus），需实名认证，免费额度更高
+// - wecom    ：企业微信自建应用消息，无条数限制（配合“微信插件”可在个人微信收到）
+function resolvePushChannel(settings) {
+  const wanted = settings.pushChannel;
+  const has = {
+    serverchan: !!settings.serverChanSendKey,
+    pushplus: !!settings.pushplusToken,
+    wecom: !!(settings.wecomCorpId && settings.wecomAgentId && settings.wecomSecret)
+  };
+  if (wanted && has[wanted]) return wanted;
+  if (has.serverchan) return 'serverchan';
+  if (has.pushplus) return 'pushplus';
+  if (has.wecom) return 'wecom';
+  return '';
+}
+
+const wecomTokenCache = { token: '', expiresAt: 0 };
+
+async function wecomAccessToken(settings) {
+  const now = Date.now();
+  if (wecomTokenCache.token && now < wecomTokenCache.expiresAt) return wecomTokenCache.token;
+  const url = 'https://qyapi.weixin.qq.com/cgi-bin/gettoken?corpid=' +
+    encodeURIComponent(settings.wecomCorpId) + '&corpsecret=' + encodeURIComponent(settings.wecomSecret);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  let data;
+  try {
+    const resp = await fetch(url, { signal: controller.signal });
+    data = await resp.json();
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!data || !data.access_token) {
+    throw new Error('获取企业微信 token 失败：' + ((data && data.errmsg) || 'errcode ' + (data && data.errcode)));
+  }
+  wecomTokenCache.token = data.access_token;
+  wecomTokenCache.expiresAt = Date.now() + (Math.max(60, (data.expires_in || 7200) - 300)) * 1000;
+  return wecomTokenCache.token;
+}
+
 async function pushToWeChat(changes, settings) {
-  const key = (settings.serverChanSendKey || '').trim();
-  if (!key || !changes.length) return;
+  const channel = resolvePushChannel(settings);
+  if (!channel || !changes.length) return;
   const lines = changes.map(({ record, previous }) => {
     const name = record.journal + (record.id ? ' · ' + record.id : '');
     return previous
@@ -50,25 +93,54 @@ async function pushToWeChat(changes, settings) {
   const title = (changes.length === 1
     ? '稿件更新：' + changes[0].record.status
     : '稿件更新 ×' + changes.length).slice(0, 32);
-  const body = new URLSearchParams({
-    title: title,
-    desp: lines.join('\n') + '\n\n> 来自 Manuscript Tracker 浏览器插件'
-  }).toString();
+  const text = lines.join('\n') + '\n\n> 来自 Manuscript Tracker 浏览器插件';
+
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    const resp = await fetch('https://sctapi.ftqq.com/' + encodeURIComponent(key) + '.send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body,
-      signal: controller.signal
-    });
-    clearTimeout(timer);
-    if (!resp.ok) { console.warn('Server酱推送失败 HTTP', resp.status); return; }
-    const data = await resp.json().catch(() => null);
-    if (data && data.code !== 0) console.warn('Server酱推送失败:', (data && data.message) || data);
+    if (channel === 'serverchan') {
+      const resp = await fetch('https://sctapi.ftqq.com/' + encodeURIComponent(settings.serverChanSendKey) + '.send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ title: title, desp: text }).toString()
+      });
+      const data = await resp.json().catch(() => null);
+      if (data && data.code !== 0) console.warn('Server酱推送失败:', (data && data.message) || data);
+    } else if (channel === 'pushplus') {
+      const resp = await fetch('https://www.pushplus.plus/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: settings.pushplusToken, title: title, content: text, template: 'txt' })
+      });
+      const data = await resp.json().catch(() => null);
+      if (data && data.code !== 200) console.warn('PushPlus 推送失败:', (data && data.msg) || data);
+    } else if (channel === 'wecom') {
+      let token = await wecomAccessToken(settings);
+      let payload = {
+        touser: '@all',
+        msgtype: 'text',
+        agentid: Number(settings.wecomAgentId) || 0,
+        text: { content: (title + '\n' + text).slice(0, 600) }
+      };
+      let resp = await fetch('https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      let data = await resp.json().catch(() => null);
+      // token 过期（40014/42001）时刷新重试一次
+      if (data && (data.errcode === 40014 || data.errcode === 42001)) {
+        wecomTokenCache.token = '';
+        token = await wecomAccessToken(settings);
+        resp = await fetch('https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token=' + encodeURIComponent(token), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        data = await resp.json().catch(() => null);
+      }
+      if (data && data.errcode !== 0) console.warn('企业微信推送失败:', (data && data.errmsg) || data);
+    }
   } catch (error) {
-    console.warn('Server酱推送失败', error);
+    console.warn('微信推送失败（' + channel + '）', error);
   }
 }
 
