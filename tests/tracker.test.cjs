@@ -180,6 +180,18 @@ test('list page chips never override detail progress; journal self-heals from tr
   assert.equal(tracker.state.manuscripts[k].journal, 'Current Obesity Reports', '拉丁期刊名自愈中文');
 });
 
+test('wizard-era junk journal labels self-heal from page captures', async () => {
+  const tracker = startTracker();
+  // 旧记录：期刊名是向导页时代的污染值
+  await tracker.track([{ id: 'DOM-26-5249-RA', title: 'One-hour post-load plasma glucose for identifying intermediate hyperglycaemia and type 2 diabetes: ready for prime time?', status: 'Revise (21-Nov-2026)', journalFromPage: 'Files Attached by Journal' }]);
+  const k = key('DOM-26-5249-RA');
+  assert.equal(tracker.state.manuscripts[k].journal, 'Files Attached by Journal');
+
+  // 新采集带正确期刊名 → 自愈
+  await tracker.track([{ id: 'DOM-26-5249-RA', status: 'Revise (21-Nov-2026)', journalFromPage: 'Diabetes, Obesity and Metabolism' }]);
+  assert.equal(tracker.state.manuscripts[k].journal, 'Diabetes, Obesity and Metabolism');
+});
+
 test('Snapp progress survives old interface results and accepts a later dated return', async () => {
   const live = sample('SN-1', 'Submission is under technical check', { statusDate: '24 November 2026' });
   const url = 'https://submission.springernature.com/submission/example';

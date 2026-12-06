@@ -131,9 +131,10 @@ function updateRecord(current, found, context, rules, now, changes) {
   if (context.apiUrl) next.apiUrl = context.apiUrl;
   const label = found.journalFromPage || context.label;
   const oldLabel = current.journal || '';
+  const oldLabelJunk = /files\s+attached|error\s+close|reject\s+all|confirm\s+my\s+choices/i.test(oldLabel);
   if (label && label !== current.journalSlug &&
       (!oldLabel || oldLabel === current.journalSlug || /^(author|reviewer|editor)(\s|$)/i.test(oldLabel) || oldLabel.length < 4 ||
-        (cjk.test(oldLabel) && /[A-Za-z]/.test(label)))) {
+        (cjk.test(oldLabel) && /[A-Za-z]/.test(label)) || (oldLabelJunk && !/files\s+attached|error|close|ok/i.test(label)))) {
     next.journal = label;
   }
   if (current.lastError) next.lastError = '';

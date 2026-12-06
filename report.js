@@ -109,7 +109,7 @@
     }
     // 像功能页标题（“Welcome to ... submission system”、“Author Main Menu”）的不如用 slug
     if (!label || label.length > 60 || NOISE_LABEL_RE.test(label) ||
-        /submission|tracking|welcome|login|register/i.test(label)) label = '';
+        /submission|tracking|welcome|login|register|files\s+attached/i.test(label)) label = '';
     return { slug: slugPart, label: label || slugPart };
   }
 
