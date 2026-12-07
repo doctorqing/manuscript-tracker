@@ -492,6 +492,8 @@
     if (GENERIC_TITLE_SET.indexOf(t.toLowerCase()) !== -1) return false;
     if (UI_SOUP_RE.test(t.trim())) return false;
     if (isPageNotice(t)) return false;
+    // Cookie/隐私同意弹窗的标题（如 OneTrust 的 “Privacy Preference Center”）
+    if (/privacy\s+preference|cookie\s+(policy|notice|settings|preferences|banner)|consent\s+(manager|center|notice)|manage\s+cookies/i.test(t)) return false;
     if (isDateOnly(t) || looksLikeId(t) === t) return false;
     // 整句就是一个状态短语（“Technical check”“We've received...”）不是标题；
     // 长论文标题里碰巧含状态词（如 “...accepted by...”）无妨
@@ -714,7 +716,9 @@
     var els = doc.querySelectorAll("[data-testid*='title' i],[class*='title' i],h1,h2,h3,h4,strong,a");
     var best = '';
     var bestScore = -1;
+    var rendered = docHasLayout(doc);
     for (var i = 0; i < els.length && i < 3000; i++) {
+      if (rendered && isHiddenInTree(els[i])) continue; // 隐藏弹窗里的“标题”不参与
       var t = norm(els[i].textContent);
       if (!looksLikeTitleText(t) || excludeTexts.indexOf(t) !== -1) continue;
       var score = 0;
@@ -976,6 +980,14 @@
   }
 
   // 投稿向导页（ScholarOne 的 Step 1/2… 表单）：只填写不追踪
+  // 返修稿草稿编辑页（S1 的 “Revised Manuscripts in Draft”）：填写中，尚无状态可追
+  function looksLikeDraftEditor(doc) {
+    return (
+      visibleTextMatch(doc, /manuscripts?\s+in\s+draft/i) ||
+      visibleTextMatch(doc, /prior\s+to\s+submitting/i)
+    );
+  }
+
   function looksLikeWizard(doc) {
     if (!doc || !doc.body) return false;
     var t = norm(doc.body.textContent).slice(0, 60000);
@@ -1028,6 +1040,7 @@
     if (looksLikeAuthentication(doc, opts)) return { manuscripts: [], blockedPage: 'authentication' };
     if (looksLikeMenuPage(doc)) return { manuscripts: [], blockedPage: 'menu' };
     if (looksLikeWizard(doc)) return { manuscripts: [], blockedPage: 'wizard' };
+    if (looksLikeDraftEditor(doc)) return { manuscripts: [], blockedPage: 'draft-editor' };
     var snappProgress = readSnappProgress(doc, opts);
     if (snappProgress) {
       var snapp = parseDetailCard(doc, opts, snappProgress);
@@ -1304,7 +1317,7 @@
       htmlClass: htmlCls,
       translated: isTranslatedPage(doc),
       menuPage: looksLikeMenuPage(doc),
-      formOrConsent: looksLikeConsent(doc) || looksLikeWizard(doc),
+      formOrConsent: looksLikeConsent(doc) || looksLikeWizard(doc) || looksLikeDraftEditor(doc),
       statusSource: st.source,
       status: st.text,
       progressSteps: stepsAll.map(function (it) { return it.text; }),
