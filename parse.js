@@ -983,12 +983,12 @@
   }
 
   // 投稿向导页（ScholarOne 的 Step 1/2… 表单）：只填写不追踪
-  // 返修稿草稿编辑页（S1 的 “Revised Manuscripts in Draft”）：填写中，尚无状态可追
+  // 返修稿草稿编辑页（S1 的 “Revised Manuscripts in Draft”）：填写中，尚无状态可追。
+  // 注意：S1 仪表盘每个页面的侧栏都有 “Revised Manuscripts in Draft” 导航链接，
+  // 只看这个文字会把状态页也拦掉；必须同时出现草稿编辑页特有的说明文字。
   function looksLikeDraftEditor(doc) {
-    return (
-      visibleTextMatch(doc, /manuscripts?\s+in\s+draft/i) ||
-      visibleTextMatch(doc, /prior\s+to\s+submitting/i)
-    );
+    if (!visibleTextMatch(doc, /manuscripts?\s+in\s+draft/i)) return false;
+    return visibleTextMatch(doc, /prior\s+to\s+submitting\s*,?\s*please/i);
   }
 
   function looksLikeWizard(doc) {
