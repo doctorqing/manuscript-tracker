@@ -730,7 +730,10 @@
       var testid = String((els[i].getAttribute && els[i].getAttribute('data-testid')) || '');
       if (/title/i.test(cls) || /title/i.test(testid)) score += 60;
       if (/journal|snapp|springer|frontiers|nature portfolio/i.test(t)) score -= 80;
-      score += Math.min(t.length, 300) / 20;
+      // 期刊名形态：以出版词结尾且较短（如 “Current Obesity Reports”“Hypertension Research”）。
+      // 论文标题极少这样收尾（...ready for prime time? 之类），重罚避免期刊名抢过真标题。
+      var words = t.split(/\s+/);
+      if (words.length <= 8 && /(reports?|journals?|letters?|reviews?|medicine|medical|sciences?|research|care|oncology|surgery|biology|physics|chemistry|therapy|therapeutics|metrics|forums?|practice|urologia|cardiology|diabetologia|genetics|imaging|methods|protocols?|today|week|alerts?)\.?$/i.test(t)) score -= 80;
       if (score > bestScore) {
         bestScore = score;
         best = t;

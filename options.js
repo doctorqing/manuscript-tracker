@@ -1,11 +1,7 @@
 /* options.js — 设置页逻辑 */
 'use strict';
 
-var DEFAULTS = {
-  checkIntervalMin: 30, notify: true, deepRefresh: false, deepIntervalMin: 360,
-  pushChannel: 'serverchan', serverChanSendKey: '', pushplusToken: '',
-  wecomCorpId: '', wecomAgentId: '', wecomSecret: ''
-};
+var DEFAULTS = { checkIntervalMin: 30, notify: true, deepRefresh: false, deepIntervalMin: 360 };
 
 function load() {
   chrome.storage.local.get(['settings', 'manuscripts']).then(function (data) {
@@ -14,15 +10,7 @@ function load() {
     document.getElementById('notify').checked = !!s.notify;
     document.getElementById('deepRefresh').checked = !!s.deepRefresh;
     document.getElementById('deepInterval').value = String(s.deepIntervalMin);
-    var pushOn = !!(s.serverChanSendKey || s.pushplusToken || (s.wecomCorpId && s.wecomAgentId && s.wecomSecret));
-    document.getElementById('pushEnabled').checked = pushOn;
-    document.getElementById('pushChannel').value = s.pushChannel || 'serverchan';
-    document.getElementById('serverChanKey').value = s.serverChanSendKey || '';
-    document.getElementById('pushplusToken').value = s.pushplusToken || '';
-    document.getElementById('wecomCorpId').value = s.wecomCorpId || '';
-    document.getElementById('wecomAgentId').value = s.wecomAgentId || '';
-    document.getElementById('wecomSecret').value = s.wecomSecret || '';
-    syncPushBoxes();
+
     var n = Object.keys(data.manuscripts || {}).length;
     document.getElementById('stat').textContent = '当前已追踪 ' + n + ' 篇稿件';
   });
@@ -34,12 +22,7 @@ document.getElementById('save').addEventListener('click', function () {
     notify: document.getElementById('notify').checked,
     deepRefresh: document.getElementById('deepRefresh').checked,
     deepIntervalMin: Number(document.getElementById('deepInterval').value) || 360,
-    pushChannel: document.getElementById('pushChannel').value,
-    serverChanSendKey: collectPushValue('serverChanKey').trim(),
-    pushplusToken: collectPushValue('pushplusToken').trim(),
-    wecomCorpId: collectPushValue('wecomCorpId').trim(),
-    wecomAgentId: collectPushValue('wecomAgentId').trim(),
-    wecomSecret: collectPushValue('wecomSecret').trim()
+
   };
   MTUI.request({ type: 'pt:saveSettings', settings: settings }).then(function () {
     var t = document.getElementById('saved');
@@ -59,29 +42,7 @@ document.getElementById('clear').addEventListener('click', function (e) {
     MTUI.request({ type: 'pt:clearAll' }).then(function () {
       btn.dataset.armed = '';
       btn.textContent = '清空全部数据';
-      function collectPushValue(id) {
-  return document.getElementById('pushEnabled').checked
-    ? document.getElementById(id).value : '';
-}
-
-function syncPushBoxes() {
-  var channel = document.getElementById('pushChannel').value;
-  document.getElementById('serverchanBox').classList.toggle('hidden', channel !== 'serverchan');
-  document.getElementById('pushplusBox').classList.toggle('hidden', channel !== 'pushplus');
-  document.getElementById('wecomBox').classList.toggle('hidden', channel !== 'wecom');
-}
-
-document.getElementById('pushChannel').addEventListener('change', syncPushBoxes);
-document.getElementById('pushEnabled').addEventListener('change', function () {
-  if (!this.checked) {
-    document.getElementById('serverChanKey').value = '';
-    document.getElementById('pushplusToken').value = '';
-    document.getElementById('wecomCorpId').value = '';
-    document.getElementById('wecomAgentId').value = '';
-    document.getElementById('wecomSecret').value = '';
-  }
-});
-load();
+      load();
     }).catch(function (error) {
       document.getElementById('stat').textContent = '清空失败，' + error.message;
     });
@@ -97,26 +58,4 @@ load();
   }
 });
 
-function collectPushValue(id) {
-  return document.getElementById('pushEnabled').checked
-    ? document.getElementById(id).value : '';
-}
-
-function syncPushBoxes() {
-  var channel = document.getElementById('pushChannel').value;
-  document.getElementById('serverchanBox').classList.toggle('hidden', channel !== 'serverchan');
-  document.getElementById('pushplusBox').classList.toggle('hidden', channel !== 'pushplus');
-  document.getElementById('wecomBox').classList.toggle('hidden', channel !== 'wecom');
-}
-
-document.getElementById('pushChannel').addEventListener('change', syncPushBoxes);
-document.getElementById('pushEnabled').addEventListener('change', function () {
-  if (!this.checked) {
-    document.getElementById('serverChanKey').value = '';
-    document.getElementById('pushplusToken').value = '';
-    document.getElementById('wecomCorpId').value = '';
-    document.getElementById('wecomAgentId').value = '';
-    document.getElementById('wecomSecret').value = '';
-  }
-});
 load();
