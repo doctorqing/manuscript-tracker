@@ -84,7 +84,7 @@ test('startup and old backups archive only records with corroborating account-pa
   assert.deepEqual(tracker.state.ignoredPageRecords[bad.key], bad);
 });
 
-test('reviewer actions are peer review and stage duration survives history truncation', async () => {
+test('reviewer actions are peer review; same-stage updates do not spam history; truncation caps at 50', async () => {
   const tracker = startTracker();
   const stage = text => tracker.evaluate('MTStages.stageKeyOf(' + JSON.stringify(text) + ')');
   assert.equal(stage('Reviewers accepted'), 'under-review');
@@ -95,13 +95,22 @@ test('reviewer actions are peer review and stage duration survives history trunc
   assert.equal(stage('In Production'), 'accepted');
   await tracker.track([sample('A-1', 'Under Review')]);
   const start = tracker.state.manuscripts[key('A-1')].stageStartedAt;
+  // 同一阶段的不同表述（接口粗状态 vs 页面句子）不产生历史——防止两个数据源互相翻转刷历史
   for (let count = 1; count <= 51; count++) {
     await tracker.track([sample('A-1', 'Under Review (' + count + ')')]);
   }
-  const rec = tracker.state.manuscripts[key('A-1')];
-  assert.equal(rec.history.length, 50);
+  let rec = tracker.state.manuscripts[key('A-1')];
+  assert.equal(rec.history.length, 1);
+  assert.equal(rec.status, 'Under Review');
   assert.equal(rec.stageStartedAt, start);
   assert.equal(tracker.evaluate('MTStages.stageSince(' + JSON.stringify(rec) + ')'), start);
+  // 真实阶段变化仍逐条记录，且历史封顶 50 条
+  for (let round = 0; round < 60; round++) {
+    await tracker.track([sample('A-1', round % 2 ? 'With Editor' : 'Under Review')]);
+  }
+  rec = tracker.state.manuscripts[key('A-1')];
+  assert.equal(rec.history.length, 50);
+  assert.equal(rec.status, 'With Editor'); // 60 轮交替，最后一轮为 With Editor
 });
 
 test('concurrent writes preserve both records and manual edits', async () => {

@@ -95,10 +95,13 @@ function updateRecord(current, found, context, rules, now, changes) {
   // 会滞后于详情页：详情页已确认阶段时，列表的不同阶段不覆盖
   const listUpdate = !!found.listCapture && !found.detailCapture;
   const detailKnown = current.statusSource === PTParse.snappProgressSource || current.detailCapture;
+  // 同一阶段的不同表述（如接口的 “Submitted” vs 状态卡的 “We've received …
+  // running technical checks”）不构成状态变化——否则两个数据源会互相翻转刷历史
+  const sameStage = currentStage === incomingStage;
   const preserveStatus = translated
-    || (listUpdate && detailKnown && incomingStage !== MTStages.stageKeyOf(current.status))
+    || (listUpdate && detailKnown && incomingStage !== currentStage)
     || preferSnappProgress(current, found, currentStage, incomingStage);
-  if (!preserveStatus && oldStatus !== incomingStatus && !(fromSnappProgress && currentStage === incomingStage)) {
+  if (!preserveStatus && !sameStage && oldStatus !== incomingStatus && !(fromSnappProgress && sameStage)) {
     next.status = found.status;
     next.statusDate = found.statusDate || '';
     next.lastChangeAt = now;
